@@ -1,19 +1,4 @@
 #!/usr/bin/env python3
-"""CI emergency: give one pull request every runner, now.
-
-Run by .github/workflows/ci-emergency.yml (manual; needs write access). It:
-
-  1. adds the `ci:lock` label to the pull request (removing it first if it was
-     there, which restarts its CI_LOCK_HOURS), so admission keeps a full run's
-     runners for it until it is merged, closed or unlabelled
-     (scripts/ci/admit.py);
-  2. cancels every other pull request's CI run that is queued, waiting for
-     admission or running (main and merge queue runs too, with CANCEL_MAIN);
-  3. re-runs the pull request's latest CI run if none is in progress and the
-     last one did not pass.
-
-Cancelled pull requests need a push or a re-run afterwards.
-"""
 
 from __future__ import annotations
 
@@ -28,7 +13,6 @@ ACTIVE = ("queued", "in_progress", "waiting", "pending", "requested")
 
 
 def to_cancel(runs: list[dict], head_sha: str, cancel_main: bool) -> list[dict]:
-    """The active CI runs to cancel: every one not testing the pull request's head."""
     chosen = []
     for run in runs:
         if run.get("status") not in ACTIVE or run.get("head_sha") == head_sha:
@@ -39,7 +23,6 @@ def to_cancel(runs: list[dict], head_sha: str, cancel_main: bool) -> list[dict]:
 
 
 def to_rerun(runs: list[dict], head_sha: str) -> dict | None:
-    """The pull request's latest CI run, if none is active and it did not pass."""
     own = sorted((r for r in runs if r.get("head_sha") == head_sha and r.get("event") == "pull_request"),
                  key=lambda r: r["id"], reverse=True)
     if not own or any(r.get("status") in ACTIVE for r in own):
@@ -95,7 +78,7 @@ def main() -> int:
         try:
             request("POST", f"/repos/{repo}/actions/runs/{run['id']}/cancel")
             cancelled.append(run)
-        except OSError as error:  # already finished, or not cancellable
+        except OSError as error:
             print(f"::warning::could not cancel run {run['id']}: {error}")
     lines.append(f"Cancelled {len(cancelled)} other CI run(s):")
     lines += [f"- [{r.get('display_title', r['id'])}]({r.get('html_url', '')}) ({r.get('event')})" for r in cancelled]

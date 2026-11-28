@@ -1,9 +1,5 @@
 name: CI emergency
 
-# Gives one pull request every CI runner now (scripts/ci/emergency.py): adds
-# `ci:lock` to it, cancels the other pull requests' CI runs, and re-runs its own
-# if needed. Dispatching needs write access. Release the runners by removing the
-# label, or by merging or closing the pull request.
 on:
   workflow_dispatch:
     inputs:
@@ -18,8 +14,8 @@ on:
 
 permissions:
   contents: read
-  actions: write  # cancel and re-run CI runs
-  issues: write  # the ci:lock label
+  actions: write
+  issues: write
   pull-requests: write
 
 concurrency:
@@ -31,7 +27,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           sparse-checkout: scripts/ci
       - env:
